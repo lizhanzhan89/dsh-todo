@@ -118,6 +118,30 @@ function renameItem(state, id, text) {
 }
 
 /**
+ * Move one item to another project.
+ *
+ * The item keeps its id, text, kind, done state, completion time and deadline;
+ * only `projectId` changes. It is appended to the end of the target project so
+ * it lands where the eye expects a freshly moved row, rather than at a position
+ * that no longer means anything in the new list. Moving into the same project
+ * is a no-op (it would otherwise reorder the row for no reason).
+ *
+ * The target is a project id, or null for the default (no-project) group.
+ */
+function moveItemToProject(state, id, projectId) {
+  const target = projectId || null;
+  const current = state.todos.find((item) => item.id === id);
+  if (!current) return state;
+  if ((current.projectId || null) === target) return state;
+  const moved = current.projectId === target ? current
+    : { ...current, projectId: target };
+  // Drop the old slot, then append: this keeps the moved row at the end of the
+  // target list while leaving every other row's order untouched.
+  const rest = state.todos.filter((item) => item.id !== id);
+  return { ...state, todos: rest.concat(moved) };
+}
+
+/**
  * Move one item to the recycle bin, keeping its project, position and full
  * record so it can be restored later.
  */

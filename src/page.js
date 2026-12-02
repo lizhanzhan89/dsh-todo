@@ -45,6 +45,9 @@ function TodoPage(props) {
   // renameable, so this stays null most of the time.
   const [renamingProjectId, setRenamingProjectId] = React.useState(null);
   const [projectNameDraft, setProjectNameDraft] = React.useState('');
+  // Which row's "move to project" picker is open. Only one at a time: two open
+  // pickers would make it ambiguous which row a click was aimed at.
+  const [movingId, setMovingId] = React.useState(null);
   // Drag-and-drop project reordering inside the quick-jump nav.
   const [dragId, setDragId] = React.useState(null);
   const [dropId, setDropId] = React.useState(null);
@@ -209,6 +212,20 @@ function TodoPage(props) {
 
   // --- deleting and restoring ----------------------------------------------
   const removeTodo = (id) => update((prev) => moveItemToTrash(prev, id));
+
+  /**
+   * Move one row to another project.
+   *
+   * The picker closes first: the row may leave the visible list entirely (a
+   * filtered tab, a search result), and leaving an open picker behind on a row
+   * that is no longer rendered would strand the state.
+   */
+  const moveItem = (id, projectId) => {
+    setMovingId(null);
+    update((prev) => moveItemToProject(prev, id, projectId));
+  };
+  const startMove = (item) => setMovingId((prev) => (prev === item.id ? null : item.id));
+  const cancelMove = () => setMovingId(null);
   const removeProject = (project) => update((prev) => moveProjectToTrash(prev, project));
   const restore = (record) => update((prev) => restoreRecord(prev, record));
   const deleteForeverRecord = (record) => update((prev) => deleteForever(prev, record));
@@ -568,6 +585,7 @@ function TodoPage(props) {
     editingId, editDraft, setEditDraft,
     renamingProjectId, projectNameDraft, setProjectNameDraft,
     startRenameProject, cancelRenameProject, commitRenameProject,
+    movingId, startMove, cancelMove, moveItem,
     searching, matches, visibleInSearch,
     tabFor, setTabFor, draftFor, setDraftFor, groupAnchor,
     pageFor, setPageFor,

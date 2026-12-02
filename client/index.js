@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
      * a fix "does not apply" this number says whether the browser got the new code
      * at all. It is a diagnostic, not a release number.
      */
-    const BUILD = '2026-11-13.2';
+    const BUILD = '2026-12-02.1';
 
     /* ---------------------------------------------------------------------- */
     /* src/locale/en.js                                                       */
@@ -99,6 +99,8 @@ window.__ModuleLoader__.load({
       projectNamePlaceholder: 'Project name',
       renameProject: 'Rename project',
       renameProjectHint: 'Double-click or click the pencil to rename',
+      moveToProject: 'Move to project',
+      moveCurrent: 'Already in this project',
       create: 'Create',
       cancel: 'Cancel',
       addTodoPlaceholder: 'Add a todo — Ctrl+Enter saves',
@@ -255,6 +257,8 @@ window.__ModuleLoader__.load({
       projectNamePlaceholder: '项目名称',
       renameProject: '重命名项目',
       renameProjectHint: '双击或点击铅笔重命名项目',
+      moveToProject: '移动到项目',
+      moveCurrent: '已在当前项目',
       create: '创建',
       cancel: '取消',
       addTodoPlaceholder: '添加待办，Ctrl+回车保存',
@@ -1093,6 +1097,30 @@ window.__ModuleLoader__.load({
     .tp-due-wrap.has-value:hover .tp-due-clear{display:inline-flex}
     .tp-due-clear:hover{background:var(--dsw-alias-state-error-primary);color:#fff}
 
+    /* --- move to another project ---------------------------------------------- */
+    /* The button follows the deadline control's rules: quiet until the row is
+       hovered, so a list of rows is not a wall of icons. */
+    .tp-move-wrap{flex:none;display:inline-flex;align-items:center;justify-content:center}
+    .tp-move-btn{opacity:0;transition:opacity .12s}
+    .tp-todo:hover .tp-move-btn,.tp-move-wrap:focus-within,.tp-move-wrap.is-open .tp-move-btn{opacity:1}
+    .tp-move-btn[aria-expanded="true"]{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+    /* The picker is a panel inside the row, not a floating popup: the group card
+       clips its own overflow for the rounded corners, so anything drawn over the
+       list would be cut off at the group's edge. Expanding in flow cannot be
+       clipped, cannot be hidden under the next row, and needs no z-index. */
+    .tp-todo.is-moving{flex-wrap:wrap}
+    .tp-move-menu{flex:1 0 100%;margin-top:8px;padding:6px;border-radius:10px;border:.5px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);display:flex;flex-direction:column;gap:1px}
+    .tp-move-menu-title{padding:3px 8px 5px;font-size:11px;line-height:14px;color:var(--dsw-alias-label-secondary)}
+    .tp-move-options{display:flex;flex-wrap:wrap;gap:4px;max-height:150px;overflow-y:auto}
+    .tp-move-option{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 9px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:12.5px;line-height:17px;text-align:left;cursor:pointer;font-family:inherit}
+    .tp-move-option:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
+    .tp-move-option:disabled{color:var(--dsw-alias-label-secondary);cursor:default;opacity:.7}
+    .tp-move-option svg{flex:none;opacity:.75}
+    .tp-move-option-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tp-move-option.is-current{border-color:var(--dsw-alias-brand-primary)}
+    .tp-move-cancel{align-self:flex-start;margin-top:2px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:16px;cursor:pointer;font-family:inherit}
+    .tp-move-cancel:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+
 
     /* The badge sits under the text with the finish time. Colour carries urgency:
        overdue is the error colour, today is the brand accent, the rest stays quiet. */
@@ -1300,6 +1328,20 @@ window.__ModuleLoader__.load({
     function CrossIcon({ size = 10 }) {
       return h('svg', { width: size, height: size, viewBox: '0 0 12 12', 'aria-hidden': true },
         h('path', { d: 'M3 3l6 6M9 3l-6 6', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }));
+    }
+
+    /**
+     * An arrow leaving a tray: "move to another project".
+     *
+     * Drawn as a folder-less arrow rather than a second folder, because the target
+     * is not a place you can see from here - it is a choice about where the row
+     * goes next.
+     */
+    function MoveIcon({ size = 14 }) {
+      return h('svg', { width: size, height: size, viewBox: '0 0 16 16', 'aria-hidden': true },
+        h('path', { d: 'M2.6 4.2a1 1 0 0 1 1-1h2.2l1.3 1.5h5.3a1 1 0 0 1 1 1v1.6', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }),
+        h('path', { d: 'M2.6 4.2v7.6a1 1 0 0 0 1 1h3.2', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }),
+        h('path', { d: 'M9.4 10.4h4.2M11.8 8.2l2.2 2.2-2.2 2.2', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' }));
     }
 
     /** A floppy-free "save" glyph: an arrow into a tray plus a corner mark. */
@@ -1533,6 +1575,30 @@ window.__ModuleLoader__.load({
         ...state,
         todos: state.todos.map((item) => (item.id === id ? { ...item, text } : item)),
       };
+    }
+
+    /**
+     * Move one item to another project.
+     *
+     * The item keeps its id, text, kind, done state, completion time and deadline;
+     * only `projectId` changes. It is appended to the end of the target project so
+     * it lands where the eye expects a freshly moved row, rather than at a position
+     * that no longer means anything in the new list. Moving into the same project
+     * is a no-op (it would otherwise reorder the row for no reason).
+     *
+     * The target is a project id, or null for the default (no-project) group.
+     */
+    function moveItemToProject(state, id, projectId) {
+      const target = projectId || null;
+      const current = state.todos.find((item) => item.id === id);
+      if (!current) return state;
+      if ((current.projectId || null) === target) return state;
+      const moved = current.projectId === target ? current
+        : { ...current, projectId: target };
+      // Drop the old slot, then append: this keeps the moved row at the end of the
+      // target list while leaving every other row's order untouched.
+      const rest = state.todos.filter((item) => item.id !== id);
+      return { ...state, todos: rest.concat(moved) };
     }
 
     /**
@@ -1882,12 +1948,75 @@ window.__ModuleLoader__.load({
       }, '⠿');
     }
 
+    /**
+     * The "move to another project" button.
+     *
+     * A picker rather than drag-and-drop on purpose: a row can be moved to a
+     * project that is scrolled out of view, filtered away by a tab, or hidden
+     * behind a search, and a drop target only exists where the target is drawn.
+     *
+     * The panel it opens is `movePanel`, rendered as a direct child of the row so
+     * it can take a full line of its own (the row wraps while it is open).
+     */
+    function moveButton(item, api) {
+      const open = api.movingId === item.id;
+      return h('button', {
+        type: 'button',
+        className: 'tp-icon-btn tp-move-btn',
+        'aria-label': api.t('moveToProject'),
+        'aria-expanded': open ? 'true' : 'false',
+        title: api.t('moveToProject'),
+        onClick: () => api.startMove(item),
+        onMouseDown: (event) => event.stopPropagation(),
+      }, h(MoveIcon, { size: 14 }));
+    }
+
+    /**
+     * The project picker, open under one row.
+     *
+     * The current project is listed but disabled, so the set of choices stays
+     * stable instead of rows appearing and vanishing as the item moves.
+     */
+    function movePanel(item, api) {
+      if (api.movingId !== item.id) return null;
+      const { t } = api;
+      const currentId = projectIdOf(item);
+      const targets = [{ id: null, name: t('noProject') }].concat(
+        api.state.projects.map((project) => ({ id: project.id, name: project.name })));
+      return h('div', {
+        className: 'tp-move-menu',
+        // The row is a drop target and a drag handle sits beside this panel; a
+        // click inside the picker must not reach either of them.
+        onMouseDown: (event) => event.stopPropagation(),
+        onClick: (event) => event.stopPropagation(),
+        onKeyDown: (event) => {
+          if (event.key === 'Escape') { event.preventDefault(); api.cancelMove(); }
+        },
+      },
+        h('div', { className: 'tp-move-menu-title' }, t('moveToProject')),
+        h('div', { className: 'tp-move-options', role: 'menu' },
+          targets.map((target) => h('button', {
+            key: target.id === null ? NO_PROJECT : target.id,
+            type: 'button',
+            role: 'menuitem',
+            className: 'tp-move-option' + (target.id === currentId ? ' is-current' : ''),
+            disabled: target.id === currentId,
+            title: target.id === currentId ? t('moveCurrent') : target.name,
+            onClick: () => api.moveItem(item.id, target.id),
+          }, h(FolderIcon, { size: 12 }), h('span', { className: 'tp-move-option-name' }, target.name)))),
+        h('button', {
+          type: 'button',
+          className: 'tp-move-cancel',
+          onClick: () => api.cancelMove(),
+        }, t('cancel')));
+    }
+
     /** A plain note: a kind badge, no checkbox, a grip, text, edit and delete. */
     function renderEntry(item, api, options) {
       const withKind = !!(options && options.withKind);
       return h('li', {
         key: item.id,
-        className: 'tp-todo tp-entry' + (withKind ? ' has-kind' : '') + api.itemDragClass(item),
+        className: 'tp-todo tp-entry' + (withKind ? ' has-kind' : '') + api.itemDragClass(item) + (api.movingId === item.id ? ' is-moving' : ''),
         style: rowTint(false, false),
         ...api.itemDragProps(item),
       },
@@ -1895,6 +2024,7 @@ window.__ModuleLoader__.load({
         withKind ? h(KindBadge, { kind: KIND_ENTRY, label: api.t('kindNote'), size: 14 }) : null,
         h('div', { className: 'tp-todo-main' },
           editableText(item, api)),
+        moveButton(item, api),
         h('button', {
           type: 'button',
           className: 'tp-icon-btn tp-edit-btn',
@@ -1908,7 +2038,8 @@ window.__ModuleLoader__.load({
           'aria-label': api.t('delete'),
           title: api.t('delete'),
           onClick: () => api.removeTodo(item.id),
-        }, h(TrashIcon, { size: 14 })));
+        }, h(TrashIcon, { size: 14 })),
+        movePanel(item, api));
     }
 
     /** A todo: a kind badge, checkbox, text, finish time when done, edit and delete. */
@@ -1917,7 +2048,7 @@ window.__ModuleLoader__.load({
       const withKind = !!(options && options.withKind);
       return h('li', {
         key: todo.id,
-        className: 'tp-todo is-todo' + (withKind ? ' has-kind' : '') + (todo.done ? ' is-done' : '') + api.itemDragClass(todo),
+        className: 'tp-todo is-todo' + (withKind ? ' has-kind' : '') + (todo.done ? ' is-done' : '') + api.itemDragClass(todo) + (api.movingId === todo.id ? ' is-moving' : ''),
         style: rowTint(true, todo.done),
         ...api.itemDragProps(todo),
       },
@@ -1938,6 +2069,7 @@ window.__ModuleLoader__.load({
               ? h('span', { className: 'tp-todo-time' }, t('completedAt').replace('{time}', formatTime(todo.completedAt)))
               : null)),
         dueControl(todo, api),
+        moveButton(todo, api),
         canEdit(todo) ? h('button', {
           type: 'button',
           className: 'tp-icon-btn tp-edit-btn',
@@ -1951,7 +2083,8 @@ window.__ModuleLoader__.load({
           'aria-label': t('delete'),
           title: t('delete'),
           onClick: () => api.removeTodo(todo.id),
-        }, h(TrashIcon, { size: 14 })));
+        }, h(TrashIcon, { size: 14 })),
+        movePanel(todo, api));
     }
 
     /**
@@ -3117,6 +3250,9 @@ window.__ModuleLoader__.load({
       // renameable, so this stays null most of the time.
       const [renamingProjectId, setRenamingProjectId] = React.useState(null);
       const [projectNameDraft, setProjectNameDraft] = React.useState('');
+      // Which row's "move to project" picker is open. Only one at a time: two open
+      // pickers would make it ambiguous which row a click was aimed at.
+      const [movingId, setMovingId] = React.useState(null);
       // Drag-and-drop project reordering inside the quick-jump nav.
       const [dragId, setDragId] = React.useState(null);
       const [dropId, setDropId] = React.useState(null);
@@ -3281,6 +3417,20 @@ window.__ModuleLoader__.load({
 
       // --- deleting and restoring ----------------------------------------------
       const removeTodo = (id) => update((prev) => moveItemToTrash(prev, id));
+
+      /**
+       * Move one row to another project.
+       *
+       * The picker closes first: the row may leave the visible list entirely (a
+       * filtered tab, a search result), and leaving an open picker behind on a row
+       * that is no longer rendered would strand the state.
+       */
+      const moveItem = (id, projectId) => {
+        setMovingId(null);
+        update((prev) => moveItemToProject(prev, id, projectId));
+      };
+      const startMove = (item) => setMovingId((prev) => (prev === item.id ? null : item.id));
+      const cancelMove = () => setMovingId(null);
       const removeProject = (project) => update((prev) => moveProjectToTrash(prev, project));
       const restore = (record) => update((prev) => restoreRecord(prev, record));
       const deleteForeverRecord = (record) => update((prev) => deleteForever(prev, record));
@@ -3640,6 +3790,7 @@ window.__ModuleLoader__.load({
         editingId, editDraft, setEditDraft,
         renamingProjectId, projectNameDraft, setProjectNameDraft,
         startRenameProject, cancelRenameProject, commitRenameProject,
+        movingId, startMove, cancelMove, moveItem,
         searching, matches, visibleInSearch,
         tabFor, setTabFor, draftFor, setDraftFor, groupAnchor,
         pageFor, setPageFor,

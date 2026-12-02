@@ -300,6 +300,30 @@ label.tp-nav-data-btn{cursor:pointer}
 .tp-due-wrap.has-value:hover .tp-due-clear{display:inline-flex}
 .tp-due-clear:hover{background:var(--dsw-alias-state-error-primary);color:#fff}
 
+/* --- move to another project ---------------------------------------------- */
+/* The button follows the deadline control's rules: quiet until the row is
+   hovered, so a list of rows is not a wall of icons. */
+.tp-move-wrap{flex:none;display:inline-flex;align-items:center;justify-content:center}
+.tp-move-btn{opacity:0;transition:opacity .12s}
+.tp-todo:hover .tp-move-btn,.tp-move-wrap:focus-within,.tp-move-wrap.is-open .tp-move-btn{opacity:1}
+.tp-move-btn[aria-expanded="true"]{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+/* The picker is a panel inside the row, not a floating popup: the group card
+   clips its own overflow for the rounded corners, so anything drawn over the
+   list would be cut off at the group's edge. Expanding in flow cannot be
+   clipped, cannot be hidden under the next row, and needs no z-index. */
+.tp-todo.is-moving{flex-wrap:wrap}
+.tp-move-menu{flex:1 0 100%;margin-top:8px;padding:6px;border-radius:10px;border:.5px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);display:flex;flex-direction:column;gap:1px}
+.tp-move-menu-title{padding:3px 8px 5px;font-size:11px;line-height:14px;color:var(--dsw-alias-label-secondary)}
+.tp-move-options{display:flex;flex-wrap:wrap;gap:4px;max-height:150px;overflow-y:auto}
+.tp-move-option{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 9px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-size:12.5px;line-height:17px;text-align:left;cursor:pointer;font-family:inherit}
+.tp-move-option:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
+.tp-move-option:disabled{color:var(--dsw-alias-label-secondary);cursor:default;opacity:.7}
+.tp-move-option svg{flex:none;opacity:.75}
+.tp-move-option-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-move-option.is-current{border-color:var(--dsw-alias-brand-primary)}
+.tp-move-cancel{align-self:flex-start;margin-top:2px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:16px;cursor:pointer;font-family:inherit}
+.tp-move-cancel:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+
 
 /* The badge sits under the text with the finish time. Colour carries urgency:
    overdue is the error colour, today is the brand accent, the rest stays quiet. */

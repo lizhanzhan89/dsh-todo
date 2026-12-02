@@ -175,6 +175,20 @@ function CrossIcon({ size = 10 }) {
     h('path', { d: 'M3 3l6 6M9 3l-6 6', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' }));
 }
 
+/**
+ * An arrow leaving a tray: "move to another project".
+ *
+ * Drawn as a folder-less arrow rather than a second folder, because the target
+ * is not a place you can see from here - it is a choice about where the row
+ * goes next.
+ */
+function MoveIcon({ size = 14 }) {
+  return h('svg', { width: size, height: size, viewBox: '0 0 16 16', 'aria-hidden': true },
+    h('path', { d: 'M2.6 4.2a1 1 0 0 1 1-1h2.2l1.3 1.5h5.3a1 1 0 0 1 1 1v1.6', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }),
+    h('path', { d: 'M2.6 4.2v7.6a1 1 0 0 0 1 1h3.2', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }),
+    h('path', { d: 'M9.4 10.4h4.2M11.8 8.2l2.2 2.2-2.2 2.2', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' }));
+}
+
 /** A floppy-free "save" glyph: an arrow into a tray plus a corner mark. */
 function SaveIcon({ size = 13 }) {
   return h('svg', { width: size, height: size, viewBox: '0 0 16 16', 'aria-hidden': true },

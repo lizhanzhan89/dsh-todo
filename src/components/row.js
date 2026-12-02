@@ -193,12 +193,75 @@ function renderGrip(item, api, options) {
   }, '⠿');
 }
 
+/**
+ * The "move to another project" button.
+ *
+ * A picker rather than drag-and-drop on purpose: a row can be moved to a
+ * project that is scrolled out of view, filtered away by a tab, or hidden
+ * behind a search, and a drop target only exists where the target is drawn.
+ *
+ * The panel it opens is `movePanel`, rendered as a direct child of the row so
+ * it can take a full line of its own (the row wraps while it is open).
+ */
+function moveButton(item, api) {
+  const open = api.movingId === item.id;
+  return h('button', {
+    type: 'button',
+    className: 'tp-icon-btn tp-move-btn',
+    'aria-label': api.t('moveToProject'),
+    'aria-expanded': open ? 'true' : 'false',
+    title: api.t('moveToProject'),
+    onClick: () => api.startMove(item),
+    onMouseDown: (event) => event.stopPropagation(),
+  }, h(MoveIcon, { size: 14 }));
+}
+
+/**
+ * The project picker, open under one row.
+ *
+ * The current project is listed but disabled, so the set of choices stays
+ * stable instead of rows appearing and vanishing as the item moves.
+ */
+function movePanel(item, api) {
+  if (api.movingId !== item.id) return null;
+  const { t } = api;
+  const currentId = projectIdOf(item);
+  const targets = [{ id: null, name: t('noProject') }].concat(
+    api.state.projects.map((project) => ({ id: project.id, name: project.name })));
+  return h('div', {
+    className: 'tp-move-menu',
+    // The row is a drop target and a drag handle sits beside this panel; a
+    // click inside the picker must not reach either of them.
+    onMouseDown: (event) => event.stopPropagation(),
+    onClick: (event) => event.stopPropagation(),
+    onKeyDown: (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); api.cancelMove(); }
+    },
+  },
+    h('div', { className: 'tp-move-menu-title' }, t('moveToProject')),
+    h('div', { className: 'tp-move-options', role: 'menu' },
+      targets.map((target) => h('button', {
+        key: target.id === null ? NO_PROJECT : target.id,
+        type: 'button',
+        role: 'menuitem',
+        className: 'tp-move-option' + (target.id === currentId ? ' is-current' : ''),
+        disabled: target.id === currentId,
+        title: target.id === currentId ? t('moveCurrent') : target.name,
+        onClick: () => api.moveItem(item.id, target.id),
+      }, h(FolderIcon, { size: 12 }), h('span', { className: 'tp-move-option-name' }, target.name)))),
+    h('button', {
+      type: 'button',
+      className: 'tp-move-cancel',
+      onClick: () => api.cancelMove(),
+    }, t('cancel')));
+}
+
 /** A plain note: a kind badge, no checkbox, a grip, text, edit and delete. */
 function renderEntry(item, api, options) {
   const withKind = !!(options && options.withKind);
   return h('li', {
     key: item.id,
-    className: 'tp-todo tp-entry' + (withKind ? ' has-kind' : '') + api.itemDragClass(item),
+    className: 'tp-todo tp-entry' + (withKind ? ' has-kind' : '') + api.itemDragClass(item) + (api.movingId === item.id ? ' is-moving' : ''),
     style: rowTint(false, false),
     ...api.itemDragProps(item),
   },
@@ -206,6 +269,7 @@ function renderEntry(item, api, options) {
     withKind ? h(KindBadge, { kind: KIND_ENTRY, label: api.t('kindNote'), size: 14 }) : null,
     h('div', { className: 'tp-todo-main' },
       editableText(item, api)),
+    moveButton(item, api),
     h('button', {
       type: 'button',
       className: 'tp-icon-btn tp-edit-btn',
@@ -219,7 +283,8 @@ function renderEntry(item, api, options) {
       'aria-label': api.t('delete'),
       title: api.t('delete'),
       onClick: () => api.removeTodo(item.id),
-    }, h(TrashIcon, { size: 14 })));
+    }, h(TrashIcon, { size: 14 })),
+    movePanel(item, api));
 }
 
 /** A todo: a kind badge, checkbox, text, finish time when done, edit and delete. */
@@ -228,7 +293,7 @@ function renderTodo(todo, api, options) {
   const withKind = !!(options && options.withKind);
   return h('li', {
     key: todo.id,
-    className: 'tp-todo is-todo' + (withKind ? ' has-kind' : '') + (todo.done ? ' is-done' : '') + api.itemDragClass(todo),
+    className: 'tp-todo is-todo' + (withKind ? ' has-kind' : '') + (todo.done ? ' is-done' : '') + api.itemDragClass(todo) + (api.movingId === todo.id ? ' is-moving' : ''),
     style: rowTint(true, todo.done),
     ...api.itemDragProps(todo),
   },
@@ -249,6 +314,7 @@ function renderTodo(todo, api, options) {
           ? h('span', { className: 'tp-todo-time' }, t('completedAt').replace('{time}', formatTime(todo.completedAt)))
           : null)),
     dueControl(todo, api),
+    moveButton(todo, api),
     canEdit(todo) ? h('button', {
       type: 'button',
       className: 'tp-icon-btn tp-edit-btn',
@@ -262,7 +328,8 @@ function renderTodo(todo, api, options) {
       'aria-label': t('delete'),
       title: t('delete'),
       onClick: () => api.removeTodo(todo.id),
-    }, h(TrashIcon, { size: 14 })));
+    }, h(TrashIcon, { size: 14 })),
+    movePanel(todo, api));
 }
 
 /**

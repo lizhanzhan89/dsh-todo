@@ -13,6 +13,8 @@ const en = {
   projectNamePlaceholder: 'Project name',
   renameProject: 'Rename project',
   renameProjectHint: 'Double-click or click the pencil to rename',
+  moveToProject: 'Move to project',
+  moveCurrent: 'Already in this project',
   create: 'Create',
   cancel: 'Cancel',
   addTodoPlaceholder: 'Add a todo — Ctrl+Enter saves',
