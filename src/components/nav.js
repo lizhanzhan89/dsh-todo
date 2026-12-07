@@ -254,7 +254,8 @@ function renderNav(api) {
 
   // The two cross-project views sit above the recycle bin and read as a pair:
   // they list things, they do not hold them.
-  const dueOpen = api.dueCount;
+  // No count on this row: it is a place to look, not a number to clear, and the
+  // page it opens already groups by urgency.
   const dueRow = h('button', {
     key: '__due__',
     type: 'button',
@@ -263,8 +264,7 @@ function renderNav(api) {
     onClick: () => setView('due'),
   },
     h('span', { className: 'tp-nav-trash-icon', 'aria-hidden': true }, h(CalendarIcon, { size: 13 })),
-    h('span', { className: 'tp-nav-name' }, t('dueView')),
-    dueOpen ? h('span', { className: 'tp-nav-count' }, String(dueOpen)) : null);
+    h('span', { className: 'tp-nav-name' }, t('dueView')));
 
   const backupRow = h('button', {
     key: '__backups__',
@@ -290,8 +290,7 @@ function renderNav(api) {
         onClick: () => setView('trash'),
       },
         h('span', { className: 'tp-nav-trash-icon', 'aria-hidden': true }, h(TrashIcon, { size: 13 })),
-        h('span', { className: 'tp-nav-name' }, t('trash')),
-        state.trash.length ? h('span', { className: 'tp-nav-count' }, String(state.trash.length)) : null),
+        h('span', { className: 'tp-nav-name' }, t('trash'))),
       archiveRow),
     // Archive sits above delete: the gentler of the two outcomes is the one the
     // pointer reaches first.

@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
      * a fix "does not apply" this number says whether the browser got the new code
      * at all. It is a diagnostic, not a release number.
      */
-    const BUILD = '2026-12-02.1';
+    const BUILD = '2026-12-07.1';
 
     /* ---------------------------------------------------------------------- */
     /* src/locale/en.js                                                       */
@@ -2629,7 +2629,8 @@ window.__ModuleLoader__.load({
 
       // The two cross-project views sit above the recycle bin and read as a pair:
       // they list things, they do not hold them.
-      const dueOpen = api.dueCount;
+      // No count on this row: it is a place to look, not a number to clear, and the
+      // page it opens already groups by urgency.
       const dueRow = h('button', {
         key: '__due__',
         type: 'button',
@@ -2638,8 +2639,7 @@ window.__ModuleLoader__.load({
         onClick: () => setView('due'),
       },
         h('span', { className: 'tp-nav-trash-icon', 'aria-hidden': true }, h(CalendarIcon, { size: 13 })),
-        h('span', { className: 'tp-nav-name' }, t('dueView')),
-        dueOpen ? h('span', { className: 'tp-nav-count' }, String(dueOpen)) : null);
+        h('span', { className: 'tp-nav-name' }, t('dueView')));
 
       const backupRow = h('button', {
         key: '__backups__',
@@ -2665,8 +2665,7 @@ window.__ModuleLoader__.load({
             onClick: () => setView('trash'),
           },
             h('span', { className: 'tp-nav-trash-icon', 'aria-hidden': true }, h(TrashIcon, { size: 13 })),
-            h('span', { className: 'tp-nav-name' }, t('trash')),
-            state.trash.length ? h('span', { className: 'tp-nav-count' }, String(state.trash.length)) : null),
+            h('span', { className: 'tp-nav-name' }, t('trash'))),
           archiveRow),
         // Archive sits above delete: the gentler of the two outcomes is the one the
         // pointer reaches first.
@@ -3234,8 +3233,9 @@ window.__ModuleLoader__.load({
       // Left quick-jump nav: which group is highlighted, plus the scroll container
       // so nav clicks can scroll that group into view.
       const [activeGroup, setActiveGroup] = React.useState(NO_PROJECT);
-      // Which page the main pane shows: 'board' (groups) or 'trash'.
-      const [view, setView] = React.useState('board');
+      // Which page the main pane shows. The panel opens on the deadline page: a day
+      // starts with what is due, and the board is one click away.
+      const [view, setView] = React.useState('due');
       // Search across every todo, entry and project name.
       const [query, setQuery] = React.useState('');
       // Completed todos stay hidden from search results unless this is ticked. The
@@ -3673,7 +3673,6 @@ window.__ModuleLoader__.load({
       const groups = groupList(state, t('noProject'));
       const archived = archivedProjects(state);
       // The nav badge for the deadline view counts what the page would list.
-      const dueCount = dueItems(state).length;
       // The flag decides whether finished todos appear in the combined "All" tab
       // and in search results. It is read straight from the state, so the file is
       // the single source of truth and the toggle needs no extra sync.
@@ -3785,7 +3784,7 @@ window.__ModuleLoader__.load({
         setDragId, setDropId, dragId, dropId, setDragOverTrash, dragOverTrash,
         setDragOverArchive, dragOverArchive,
         setDue,
-        archived, archiveProject, unarchiveProject, dueCount,
+        archived, archiveProject, unarchiveProject,
         creatingProject, setCreatingProject, projectDraft, setProjectDraft,
         editingId, editDraft, setEditDraft,
         renamingProjectId, projectNameDraft, setProjectNameDraft,

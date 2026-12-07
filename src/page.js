@@ -29,8 +29,9 @@ function TodoPage(props) {
   // Left quick-jump nav: which group is highlighted, plus the scroll container
   // so nav clicks can scroll that group into view.
   const [activeGroup, setActiveGroup] = React.useState(NO_PROJECT);
-  // Which page the main pane shows: 'board' (groups) or 'trash'.
-  const [view, setView] = React.useState('board');
+  // Which page the main pane shows. The panel opens on the deadline page: a day
+  // starts with what is due, and the board is one click away.
+  const [view, setView] = React.useState('due');
   // Search across every todo, entry and project name.
   const [query, setQuery] = React.useState('');
   // Completed todos stay hidden from search results unless this is ticked. The
@@ -468,7 +469,6 @@ function TodoPage(props) {
   const groups = groupList(state, t('noProject'));
   const archived = archivedProjects(state);
   // The nav badge for the deadline view counts what the page would list.
-  const dueCount = dueItems(state).length;
   // The flag decides whether finished todos appear in the combined "All" tab
   // and in search results. It is read straight from the state, so the file is
   // the single source of truth and the toggle needs no extra sync.
@@ -580,7 +580,7 @@ function TodoPage(props) {
     setDragId, setDropId, dragId, dropId, setDragOverTrash, dragOverTrash,
     setDragOverArchive, dragOverArchive,
     setDue,
-    archived, archiveProject, unarchiveProject, dueCount,
+    archived, archiveProject, unarchiveProject,
     creatingProject, setCreatingProject, projectDraft, setProjectDraft,
     editingId, editDraft, setEditDraft,
     renamingProjectId, projectNameDraft, setProjectNameDraft,
