@@ -70,7 +70,7 @@ label.tp-nav-data-btn{cursor:pointer}
 .tp-head{margin-bottom:20px;padding-top:28px}
 .tp-head h1{margin:0;font-size:20px;font-weight:500;line-height:28px;display:flex;align-items:baseline;gap:8px}
 /* The build stamp: small, quiet, and only there to identify the loaded code. */
-.tp-build{font-size:11px;font-weight:400;line-height:16px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.tp-build{flex:none;font-size:11px;font-weight:400;line-height:16px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;cursor:default;opacity:.85}
 .tp-head p{margin:4px 0 0;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:20px}
 .tp-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:20px}
 .tp-btn{border:.5px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:10px;height:32px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s}
@@ -348,7 +348,8 @@ label.tp-nav-data-btn{cursor:pointer}
 
 /* The quiet data-folder line in the footer: one row, one tooltip, no path in
    sight until it is asked for. */
-.tp-nav-path{display:flex;align-items:center;gap:5px;margin-top:6px;padding:0 2px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);cursor:default}
+.tp-nav-foot-line{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}
+.tp-nav-path{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;padding:0 2px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);cursor:default}
 .tp-nav-path svg{flex:none;opacity:.75}
 .tp-nav-path-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `;

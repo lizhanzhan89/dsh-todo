@@ -13,6 +13,7 @@ const zh = {
   renameProjectHint: '双击或点击铅笔重命名项目',
   moveToProject: '移动到项目',
   moveCurrent: '已在当前项目',
+  buildStamp: '当前运行的构建版本',
   create: '创建',
   cancel: '取消',
   addTodoPlaceholder: '添加待办，Ctrl+回车保存',

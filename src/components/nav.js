@@ -299,7 +299,12 @@ function renderNav(api) {
     h('div', { className: 'tp-nav-foot' },
       dataControls(api),
       createProjectControl(api),
-      dataLocation(api)));
+      h('div', { className: 'tp-nav-foot-line' },
+        dataLocation(api),
+        // The build stamp is the quickest way to tell a stale browser cache from
+        // a real bug: if this number is not what the source says, the page is
+        // running old code and no CSS fix can show up yet.
+        h('span', { className: 'tp-build', title: t('buildStamp') }, 'v' + BUILD))));
 }
 
 /**

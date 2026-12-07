@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
      * a fix "does not apply" this number says whether the browser got the new code
      * at all. It is a diagnostic, not a release number.
      */
-    const BUILD = '2026-12-07.1';
+    const BUILD = '2026-12-07.2';
 
     /* ---------------------------------------------------------------------- */
     /* src/locale/en.js                                                       */
@@ -101,6 +101,7 @@ window.__ModuleLoader__.load({
       renameProjectHint: 'Double-click or click the pencil to rename',
       moveToProject: 'Move to project',
       moveCurrent: 'Already in this project',
+      buildStamp: 'Build currently running',
       create: 'Create',
       cancel: 'Cancel',
       addTodoPlaceholder: 'Add a todo — Ctrl+Enter saves',
@@ -259,6 +260,7 @@ window.__ModuleLoader__.load({
       renameProjectHint: '双击或点击铅笔重命名项目',
       moveToProject: '移动到项目',
       moveCurrent: '已在当前项目',
+      buildStamp: '当前运行的构建版本',
       create: '创建',
       cancel: '取消',
       addTodoPlaceholder: '添加待办，Ctrl+回车保存',
@@ -867,7 +869,7 @@ window.__ModuleLoader__.load({
     .tp-head{margin-bottom:20px;padding-top:28px}
     .tp-head h1{margin:0;font-size:20px;font-weight:500;line-height:28px;display:flex;align-items:baseline;gap:8px}
     /* The build stamp: small, quiet, and only there to identify the loaded code. */
-    .tp-build{font-size:11px;font-weight:400;line-height:16px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+    .tp-build{flex:none;font-size:11px;font-weight:400;line-height:16px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;cursor:default;opacity:.85}
     .tp-head p{margin:4px 0 0;color:var(--dsw-alias-label-secondary);font-size:13px;line-height:20px}
     .tp-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:20px}
     .tp-btn{border:.5px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);border-radius:10px;height:32px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s}
@@ -1145,7 +1147,8 @@ window.__ModuleLoader__.load({
 
     /* The quiet data-folder line in the footer: one row, one tooltip, no path in
        sight until it is asked for. */
-    .tp-nav-path{display:flex;align-items:center;gap:5px;margin-top:6px;padding:0 2px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);cursor:default}
+    .tp-nav-foot-line{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0}
+    .tp-nav-path{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;padding:0 2px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);cursor:default}
     .tp-nav-path svg{flex:none;opacity:.75}
     .tp-nav-path-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     `;
@@ -2674,7 +2677,12 @@ window.__ModuleLoader__.load({
         h('div', { className: 'tp-nav-foot' },
           dataControls(api),
           createProjectControl(api),
-          dataLocation(api)));
+          h('div', { className: 'tp-nav-foot-line' },
+            dataLocation(api),
+            // The build stamp is the quickest way to tell a stale browser cache from
+            // a real bug: if this number is not what the source says, the page is
+            // running old code and no CSS fix can show up yet.
+            h('span', { className: 'tp-build', title: t('buildStamp') }, 'v' + BUILD))));
     }
 
     /**
@@ -3810,10 +3818,7 @@ window.__ModuleLoader__.load({
       const board = h('div', { className: 'tp-content' },
         h('header', { className: 'tp-head tp-head-row' },
           h('div', { className: 'tp-head-title' },
-            // The build stamp is the quickest way to tell a stale browser cache from
-            // a real bug: if this number is not what the source says, the page is
-            // running old code and no CSS fix can show up yet.
-            h('h1', null, t('title'), h('span', { className: 'tp-build' }, 'v' + BUILD)),
+            h('h1', null, t('title')),
             h('p', null, searching
               ? t('searchResults').replace('{query}', query.trim()).replace('{count}', String(matchCount))
               : t('subtitle'))),
