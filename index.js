@@ -17,12 +17,12 @@
  *   dsh-todo-YYYY-MM-DD.json   automatic, one per day, pruned to the last 7
  *   manual-YYYYMMDD-HHmmss.json  requested by hand, never pruned
  */
-import { readFile, writeFile, rename, mkdir, copyFile, readdir, unlink } from 'node:fs/promises';
+import { readFile, writeFile, rename, mkdir, copyFile, readdir, unlink, appendFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 export const name = 'dsh-todo';
-export const inject = ['webServer', 'connection'];
+export const inject = ['webServer'];
 
 const ROUTE_PATH = '/api/dsh-todo';
 const BACKUP_ROUTE = '/api/dsh-todo/backup';
@@ -35,6 +35,9 @@ const DEFAULT_FILE_NAME = 'dsh-todo.json';
 const BACKUP_DIR = 'backups';
 /** How many daily backups to keep. */
 const KEEP_BACKUPS = 7;
+
+/** How many entries a plain text log keeps before it rolls over. */
+const MAX_LOG_LINES = 1000;
 
 /**
  * Where the data lives when the row sets no `config.dataDir`: the user's
@@ -106,6 +109,34 @@ export function apply(ctx, config = {}) {
   const requestedFile = config && typeof config.fileName === 'string' ? config.fileName.trim() : '';
   const dataFile = join(dataDir, requestedFile || DEFAULT_FILE_NAME);
   const backupDir = join(dataDir, BACKUP_DIR);
+  const logFile = join(dataDir, 'dsh-todo.log');
+
+  /**
+   * Append one line to the plain-text log.
+   *
+   * `ctx.logger` writes into the Harness's own log, which the user cannot see
+   * from the panel. This file lives next to the data and is what "增加日志"
+   * asked for: a record of every write, backup and restore, with the counts the
+   * panel reports. Kept to MAX_LOG_LINES lines so it cannot grow without bound.
+   */
+  async function appendLog(line) {
+    try {
+      await mkdir(dataDir, { recursive: true });
+      const stamp = new Date().toISOString();
+      await appendFile(logFile, stamp + ' ' + line + '\n', 'utf8');
+      // Roll over past the cap: read the tail of what we wrote is overkill -
+      // the file is append-only here, so a size trim by reading+rewrite is the
+      // only way to cap it. Do that only occasionally (once past the cap).
+      const stat = await readFile(logFile, 'utf8').then((t) => t.split('\n').length, () => 1);
+      if (stat > MAX_LOG_LINES + 20) {
+        const lines = (await readFile(logFile, 'utf8')).split('\n').slice(-MAX_LOG_LINES);
+        await writeFile(logFile, lines.join('\n') + '\n', 'utf8');
+      }
+    } catch (error) {
+      // Logging must never cost the user their edit.
+      ctx.logger.warn('dsh-todo: log append failed', error);
+    }
+  }
 
   /**
    * Keep the newest KEEP_BACKUPS *automatic* snapshots.
@@ -186,6 +217,7 @@ export function apply(ctx, config = {}) {
     await mkdir(backupDir, { recursive: true });
     const name = 'manual-' + momentStamp() + '.json';
     await copyFile(dataFile, join(backupDir, name));
+    await appendLog('backup ' + name + ' manual');
     return { name, kind: 'manual' };
   }
 
@@ -209,6 +241,7 @@ export function apply(ctx, config = {}) {
   async function deleteManualBackup(name) {
     if (!MANUAL_NAME.test(name)) throw new Error('unknown backup');
     await unlink(join(backupDir, name));
+    await appendLog('delete ' + name);
     return { name };
   }
 
@@ -228,6 +261,9 @@ export function apply(ctx, config = {}) {
     const tmp = dataFile + '.' + process.pid + '.restore.tmp';
     await writeFile(tmp, JSON.stringify(safe, null, 2), 'utf8');
     await rename(tmp, dataFile);
+    await appendLog(
+      'restore ' + name + ' safety=' + (safety && safety.name) +
+      ' projects=' + safe.projects.length + ' todos=' + safe.todos.length);
     return { state: safe, safety: safety && safety.name };
   }
 
@@ -272,7 +308,8 @@ export function apply(ctx, config = {}) {
     await mkdir(backupDir, { recursive: true });
     // Before overwriting: keep yesterday's copy as today's snapshot.
     try {
-      await backupToday();
+      const backup = await backupToday();
+      if (backup) await appendLog('backup ' + backup);
     } catch (error) {
       // A failed backup must not cost the user their edit.
       ctx.logger.warn('dsh-todo: daily backup failed', error);
@@ -281,6 +318,10 @@ export function apply(ctx, config = {}) {
     // Write-then-rename so a reader never sees a half-written file.
     await writeFile(tmp, JSON.stringify(safe, null, 2), 'utf8');
     await rename(tmp, dataFile);
+    await appendLog(
+      'write projects=' + safe.projects.length +
+      ' todos=' + safe.todos.length +
+      ' trash=' + safe.trash.length);
     return safe;
   }
 
@@ -324,9 +365,8 @@ export function apply(ctx, config = {}) {
   const dispose = ctx.webServer.register({
     kind: 'exact',
     path: ROUTE_PATH,
+    auth: 'required',
     handler: async (req, res) => {
-      // Same authentication gate as the application index.
-      if (!ctx.connection.authorizeIndex(req, res)) return;
       try {
         if (req.method === 'GET' || req.method === 'HEAD') {
           // `meta` rides along with the state so the panel can show where the
@@ -367,8 +407,8 @@ export function apply(ctx, config = {}) {
     return ctx.webServer.register({
       kind: 'exact',
       path,
+      auth: 'required',
       handler: async (req, res) => {
-        if (!ctx.connection.authorizeIndex(req, res)) return;
         if (req.method !== 'POST') {
           res.writeHead(405, { allow: 'POST' });
           res.end();
