@@ -108,6 +108,8 @@ const zh = {
   archiveEmptyHint: '它在归档时就是空的。',
   archiveOpenCount: '未完成 {count}',
   archiveOverdueCount: '逾期 {count}',
+  archiveExpand: '展开条目',
+  archiveCollapse: '收起条目',
   dataFolder: '数据目录',
   dataLocation: '数据文件：{dataFile}\n备份目录：{backupDir}',
   dueSet: '设置截止日期',

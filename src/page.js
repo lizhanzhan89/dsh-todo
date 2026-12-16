@@ -49,6 +49,12 @@ function TodoPage(props) {
   // Which row's "move to project" picker is open. Only one at a time: two open
   // pickers would make it ambiguous which row a click was aimed at.
   const [movingId, setMovingId] = React.useState(null);
+  // Archived projects whose item list is expanded. Every project starts
+  // collapsed; the map only holds the ones the user opened, so a fresh page
+  // always shows the archive as a list of project headers.
+  const [expandedArchive, setExpandedArchive] = React.useState({});
+  const toggleArchive = (projectId) =>
+    setExpandedArchive((prev) => ({ ...prev, [projectId]: !prev[projectId] }));
   // Drag-and-drop project reordering inside the quick-jump nav.
   const [dragId, setDragId] = React.useState(null);
   const [dropId, setDropId] = React.useState(null);
@@ -581,6 +587,7 @@ function TodoPage(props) {
     setDragOverArchive, dragOverArchive,
     setDue,
     archived, archiveProject, unarchiveProject,
+    expandedArchive, toggleArchive,
     creatingProject, setCreatingProject, projectDraft, setProjectDraft,
     editingId, editDraft, setEditDraft,
     renamingProjectId, projectNameDraft, setProjectNameDraft,

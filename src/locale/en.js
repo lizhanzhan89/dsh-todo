@@ -110,6 +110,8 @@ const en = {
   archiveEmptyHint: 'It was already empty when it was archived.',
   archiveOpenCount: '{count} open',
   archiveOverdueCount: '{count} overdue',
+  archiveExpand: 'Show items',
+  archiveCollapse: 'Hide items',
   dataFolder: 'Data folder',
   dataLocation: 'Data file: {dataFile}\nBackups: {backupDir}',
   dueSet: 'Set a deadline',

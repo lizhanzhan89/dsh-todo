@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
      * a fix "does not apply" this number says whether the browser got the new code
      * at all. It is a diagnostic, not a release number.
      */
-    const BUILD = '2026-12-07.2';
+    const BUILD = '2026-12-16.2';
 
     /* ---------------------------------------------------------------------- */
     /* src/locale/en.js                                                       */
@@ -196,6 +196,8 @@ window.__ModuleLoader__.load({
       archiveEmptyHint: 'It was already empty when it was archived.',
       archiveOpenCount: '{count} open',
       archiveOverdueCount: '{count} overdue',
+      archiveExpand: 'Show items',
+      archiveCollapse: 'Hide items',
       dataFolder: 'Data folder',
       dataLocation: 'Data file: {dataFile}\nBackups: {backupDir}',
       dueSet: 'Set a deadline',
@@ -355,6 +357,8 @@ window.__ModuleLoader__.load({
       archiveEmptyHint: '它在归档时就是空的。',
       archiveOpenCount: '未完成 {count}',
       archiveOverdueCount: '逾期 {count}',
+      archiveExpand: '展开条目',
+      archiveCollapse: '收起条目',
       dataFolder: '数据目录',
       dataLocation: '数据文件：{dataFile}\n备份目录：{backupDir}',
       dueSet: '设置截止日期',
@@ -1138,9 +1142,19 @@ window.__ModuleLoader__.load({
 
     /* --- archive -------------------------------------------------------------- */
     .tp-nav-archive{margin-top:2px}
-    .tp-archived-head{padding-top:12px}
+    .tp-archived-head{padding-top:12px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
     .tp-archived-counts{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--dsw-alias-label-secondary)}
     .tp-archived-overdue{color:var(--dsw-alias-state-error-primary)}
+    /* The archived project's name is a toggle: the caret turns from right to down
+       when the item list opens, and the name sits in a button so the whole label
+       is the hit area. The item count is the hint that there is something inside. */
+    .tp-archived-center{justify-content:center}
+    .tp-archived-toggle{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:2px 6px;margin:0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+    .tp-archived-toggle:hover{background:var(--dsw-alias-bg-layer-2)}
+    .tp-archived-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+    .tp-archived-caret{flex:none;display:inline-flex;align-items:center;color:var(--dsw-alias-label-secondary);transition:transform .12s}
+    .tp-archived-caret.is-open{transform:rotate(90deg)}
+    .tp-archived-itemcount{flex:none;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary)}
     /* The archived rows keep the board's layout but not its drag affordances. */
     .tp-row-grip.is-inert{opacity:0;cursor:default}
     .tp-archived .tp-todo:hover{background:var(--dsw-alias-bg-layer-2)}
@@ -2849,13 +2863,18 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * One archived project: name, counts, and its items.
+     * One archived project: name, counts, and a collapsible list of its items.
      *
-     * The items are listed in full with the board's own row renderer. A user who
-     * opens the archive is asking "what is in there", and a row that is not rendered
-     * cannot answer that. Reordering is off here because drop targets belong to the
-     * board: the grip is still drawn, so the rows line up with the board's, but it
-     * carries no drag handlers.
+     * The items start hidden: an archived project is parked, and its rows are
+     * context, not something to scan past. The header is the toggle — clicking the
+     * name or the caret opens the list; the caret turns to show it is open. The
+     * open/closed choice lives in the page (`api.expandedArchive`), so it survives
+     * switching tabs and views for the life of the panel, and is not written to
+     * the data file: it is a view position, not content.
+     *
+     * Reordering is off here because drop targets belong to the board: the grip is
+     * still drawn so the rows line up with the board's, but it carries no drag
+     * handlers.
      *
      * @param {object} project { id, name, items }
      * @param {object} api     page state and transitions
@@ -2863,7 +2882,12 @@ window.__ModuleLoader__.load({
     function archivedRow(project, api) {
       const { t } = api;
       const counts = archiveCounts(project);
-      return h('section', { key: project.id, className: 'tp-group tp-archived' },
+      const hasItems = project.items.length > 0;
+      const open = hasItems && api.expandedArchive[project.id] === true;
+      const toggle = () => { if (hasItems) api.toggleArchive(project.id); };
+      return h('section', { key: project.id, className: 'tp-group tp-archived' + (open ? ' is-open' : '') },
+        // Three columns so the unarchive button lands at the far right edge: counts
+        // on the left, the project name centred, the button in the right column.
         h('div', { className: 'tp-group-head tp-archived-head' },
           h('div', { className: 'tp-group-side tp-group-side-left' },
             h('span', { className: 'tp-archived-counts' },
@@ -2871,8 +2895,18 @@ window.__ModuleLoader__.load({
               counts.overdue
                 ? h('span', { className: 'tp-archived-overdue' }, t('archiveOverdueCount').replace('{count}', String(counts.overdue)))
                 : null)),
-          h('div', { className: 'tp-group-center' },
-            h('h2', { className: 'tp-group-title' }, project.name)),
+          h('div', { className: 'tp-group-center tp-archived-center' },
+            hasItems
+              ? h('button', {
+                  type: 'button',
+                  className: 'tp-archived-toggle',
+                  title: t(open ? 'archiveCollapse' : 'archiveExpand'),
+                  'aria-expanded': open ? 'true' : 'false',
+                  onClick: toggle,
+                }, h('span', { className: 'tp-archived-caret' + (open ? ' is-open' : ''), 'aria-hidden': true }, h(ChevronRightIcon, { size: 12 })),
+                  h('h2', { className: 'tp-group-title' }, project.name),
+                  h('span', { className: 'tp-archived-itemcount' }, String(project.items.length)))
+              : h('h2', { className: 'tp-group-title' }, project.name)),
           h('div', { className: 'tp-group-side tp-group-side-right' },
             h('button', {
               type: 'button',
@@ -2880,11 +2914,13 @@ window.__ModuleLoader__.load({
               title: t('unarchiveHint'),
               onClick: () => api.unarchiveProject(project.id),
             }, h(UnarchiveIcon, { size: 13 }), t('unarchive')))),
-        project.items.length
-          ? h('div', { className: 'tp-group-body' },
-              h('ul', { className: 'tp-todos is-mixed' },
-                project.items.map((item) => renderRow(item, api, { withKind: true, readOnlyDrag: true }))))
-          : h('div', { className: 'tp-empty' }, h('strong', null, t('archiveEmpty')), t('archiveEmptyHint')));
+        !hasItems
+          ? h('div', { className: 'tp-empty' }, h('strong', null, t('archiveEmpty')), t('archiveEmptyHint'))
+          : open
+            ? h('div', { className: 'tp-group-body' },
+                h('ul', { className: 'tp-todos is-mixed' },
+                  project.items.map((item) => renderRow(item, api, { withKind: true, readOnlyDrag: true }))))
+            : null);
     }
 
     /**
@@ -3261,6 +3297,12 @@ window.__ModuleLoader__.load({
       // Which row's "move to project" picker is open. Only one at a time: two open
       // pickers would make it ambiguous which row a click was aimed at.
       const [movingId, setMovingId] = React.useState(null);
+      // Archived projects whose item list is expanded. Every project starts
+      // collapsed; the map only holds the ones the user opened, so a fresh page
+      // always shows the archive as a list of project headers.
+      const [expandedArchive, setExpandedArchive] = React.useState({});
+      const toggleArchive = (projectId) =>
+        setExpandedArchive((prev) => ({ ...prev, [projectId]: !prev[projectId] }));
       // Drag-and-drop project reordering inside the quick-jump nav.
       const [dragId, setDragId] = React.useState(null);
       const [dropId, setDropId] = React.useState(null);
@@ -3793,6 +3835,7 @@ window.__ModuleLoader__.load({
         setDragOverArchive, dragOverArchive,
         setDue,
         archived, archiveProject, unarchiveProject,
+        expandedArchive, toggleArchive,
         creatingProject, setCreatingProject, projectDraft, setProjectDraft,
         editingId, editDraft, setEditDraft,
         renamingProjectId, projectNameDraft, setProjectNameDraft,

@@ -22,13 +22,18 @@ function archiveCounts(project) {
 }
 
 /**
- * One archived project: name, counts, and its items.
+ * One archived project: name, counts, and a collapsible list of its items.
  *
- * The items are listed in full with the board's own row renderer. A user who
- * opens the archive is asking "what is in there", and a row that is not rendered
- * cannot answer that. Reordering is off here because drop targets belong to the
- * board: the grip is still drawn, so the rows line up with the board's, but it
- * carries no drag handlers.
+ * The items start hidden: an archived project is parked, and its rows are
+ * context, not something to scan past. The header is the toggle — clicking the
+ * name or the caret opens the list; the caret turns to show it is open. The
+ * open/closed choice lives in the page (`api.expandedArchive`), so it survives
+ * switching tabs and views for the life of the panel, and is not written to
+ * the data file: it is a view position, not content.
+ *
+ * Reordering is off here because drop targets belong to the board: the grip is
+ * still drawn so the rows line up with the board's, but it carries no drag
+ * handlers.
  *
  * @param {object} project { id, name, items }
  * @param {object} api     page state and transitions
@@ -36,7 +41,12 @@ function archiveCounts(project) {
 function archivedRow(project, api) {
   const { t } = api;
   const counts = archiveCounts(project);
-  return h('section', { key: project.id, className: 'tp-group tp-archived' },
+  const hasItems = project.items.length > 0;
+  const open = hasItems && api.expandedArchive[project.id] === true;
+  const toggle = () => { if (hasItems) api.toggleArchive(project.id); };
+  return h('section', { key: project.id, className: 'tp-group tp-archived' + (open ? ' is-open' : '') },
+    // Three columns so the unarchive button lands at the far right edge: counts
+    // on the left, the project name centred, the button in the right column.
     h('div', { className: 'tp-group-head tp-archived-head' },
       h('div', { className: 'tp-group-side tp-group-side-left' },
         h('span', { className: 'tp-archived-counts' },
@@ -44,8 +54,18 @@ function archivedRow(project, api) {
           counts.overdue
             ? h('span', { className: 'tp-archived-overdue' }, t('archiveOverdueCount').replace('{count}', String(counts.overdue)))
             : null)),
-      h('div', { className: 'tp-group-center' },
-        h('h2', { className: 'tp-group-title' }, project.name)),
+      h('div', { className: 'tp-group-center tp-archived-center' },
+        hasItems
+          ? h('button', {
+              type: 'button',
+              className: 'tp-archived-toggle',
+              title: t(open ? 'archiveCollapse' : 'archiveExpand'),
+              'aria-expanded': open ? 'true' : 'false',
+              onClick: toggle,
+            }, h('span', { className: 'tp-archived-caret' + (open ? ' is-open' : ''), 'aria-hidden': true }, h(ChevronRightIcon, { size: 12 })),
+              h('h2', { className: 'tp-group-title' }, project.name),
+              h('span', { className: 'tp-archived-itemcount' }, String(project.items.length)))
+          : h('h2', { className: 'tp-group-title' }, project.name)),
       h('div', { className: 'tp-group-side tp-group-side-right' },
         h('button', {
           type: 'button',
@@ -53,11 +73,13 @@ function archivedRow(project, api) {
           title: t('unarchiveHint'),
           onClick: () => api.unarchiveProject(project.id),
         }, h(UnarchiveIcon, { size: 13 }), t('unarchive')))),
-    project.items.length
-      ? h('div', { className: 'tp-group-body' },
-          h('ul', { className: 'tp-todos is-mixed' },
-            project.items.map((item) => renderRow(item, api, { withKind: true, readOnlyDrag: true }))))
-      : h('div', { className: 'tp-empty' }, h('strong', null, t('archiveEmpty')), t('archiveEmptyHint')));
+    !hasItems
+      ? h('div', { className: 'tp-empty' }, h('strong', null, t('archiveEmpty')), t('archiveEmptyHint'))
+      : open
+        ? h('div', { className: 'tp-group-body' },
+            h('ul', { className: 'tp-todos is-mixed' },
+              project.items.map((item) => renderRow(item, api, { withKind: true, readOnlyDrag: true }))))
+        : null);
 }
 
 /**
