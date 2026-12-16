@@ -108,8 +108,6 @@ const en = {
   archiveNothingHint: 'Drag a project row onto the archive zone in the sidebar to move it here.',
   archiveEmpty: 'This project has no items',
   archiveEmptyHint: 'It was already empty when it was archived.',
-  archiveOpenCount: '{count} open',
-  archiveOverdueCount: '{count} overdue',
   archiveExpand: 'Show items',
   archiveCollapse: 'Hide items',
   dataFolder: 'Data folder',

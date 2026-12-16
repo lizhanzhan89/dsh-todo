@@ -106,8 +106,6 @@ const zh = {
   archiveNothingHint: '把项目行拖到左侧导航的归档区域，项目会移到这里。',
   archiveEmpty: '这个项目没有条目',
   archiveEmptyHint: '它在归档时就是空的。',
-  archiveOpenCount: '未完成 {count}',
-  archiveOverdueCount: '逾期 {count}',
   archiveExpand: '展开条目',
   archiveCollapse: '收起条目',
   dataFolder: '数据目录',

@@ -8,20 +8,6 @@
  */
 
 /**
- * How many of a project's items are still open, and how many are overdue. Both
- * numbers are shown per row so an archived project is not a black box: a project
- * parked with three late items is not really "done".
- */
-function archiveCounts(project) {
-  const open = project.items.filter((item) => !isEntry(item) && !item.done);
-  const overdue = open.filter((item) => {
-    const state = dueState(item.due);
-    return state === 'overdue';
-  });
-  return { open: open.length, overdue: overdue.length };
-}
-
-/**
  * One archived project: name, counts, and a collapsible list of its items.
  *
  * The items start hidden: an archived project is parked, and its rows are
@@ -40,21 +26,15 @@ function archiveCounts(project) {
  */
 function archivedRow(project, api) {
   const { t } = api;
-  const counts = archiveCounts(project);
   const hasItems = project.items.length > 0;
   const open = hasItems && api.expandedArchive[project.id] === true;
   const toggle = () => { if (hasItems) api.toggleArchive(project.id); };
+  // The title and the caret sit together at the far left; only the unarchive
+  // button lives on the right. No open/overdue counts: the archive is a shelf,
+  // not a workload, and a count there just competes with the project name.
   return h('section', { key: project.id, className: 'tp-group tp-archived' + (open ? ' is-open' : '') },
-    // Three columns so the unarchive button lands at the far right edge: counts
-    // on the left, the project name centred, the button in the right column.
     h('div', { className: 'tp-group-head tp-archived-head' },
-      h('div', { className: 'tp-group-side tp-group-side-left' },
-        h('span', { className: 'tp-archived-counts' },
-          t('archiveOpenCount').replace('{count}', String(counts.open)),
-          counts.overdue
-            ? h('span', { className: 'tp-archived-overdue' }, t('archiveOverdueCount').replace('{count}', String(counts.overdue)))
-            : null)),
-      h('div', { className: 'tp-group-center tp-archived-center' },
+      h('div', { className: 'tp-archived-title-cell' },
         hasItems
           ? h('button', {
               type: 'button',
@@ -66,7 +46,7 @@ function archivedRow(project, api) {
               h('h2', { className: 'tp-group-title' }, project.name),
               h('span', { className: 'tp-archived-itemcount' }, String(project.items.length)))
           : h('h2', { className: 'tp-group-title' }, project.name)),
-      h('div', { className: 'tp-group-side tp-group-side-right' },
+      h('div', { className: 'tp-archived-action' },
         h('button', {
           type: 'button',
           className: 'tp-btn tp-btn-sm',

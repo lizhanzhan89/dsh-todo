@@ -339,13 +339,12 @@ label.tp-nav-data-btn{cursor:pointer}
 
 /* --- archive -------------------------------------------------------------- */
 .tp-nav-archive{margin-top:2px}
-.tp-archived-head{padding-top:12px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
-.tp-archived-counts{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--dsw-alias-label-secondary)}
-.tp-archived-overdue{color:var(--dsw-alias-state-error-primary)}
+.tp-archived-head{padding-top:12px;grid-template-columns:minmax(0,1fr) auto}
 /* The archived project's name is a toggle: the caret turns from right to down
    when the item list opens, and the name sits in a button so the whole label
    is the hit area. The item count is the hint that there is something inside. */
-.tp-archived-center{justify-content:center}
+.tp-archived-title-cell{display:flex;align-items:center;min-width:0;justify-content:flex-start}
+.tp-archived-action{display:flex;align-items:center;justify-content:flex-end;flex:none}
 .tp-archived-toggle{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:2px 6px;margin:0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .tp-archived-toggle:hover{background:var(--dsw-alias-bg-layer-2)}
 .tp-archived-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}

@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
      * a fix "does not apply" this number says whether the browser got the new code
      * at all. It is a diagnostic, not a release number.
      */
-    const BUILD = '2026-12-16.2';
+    const BUILD = '2026-12-16.3';
 
     /* ---------------------------------------------------------------------- */
     /* src/locale/en.js                                                       */
@@ -194,8 +194,6 @@ window.__ModuleLoader__.load({
       archiveNothingHint: 'Drag a project row onto the archive zone in the sidebar to move it here.',
       archiveEmpty: 'This project has no items',
       archiveEmptyHint: 'It was already empty when it was archived.',
-      archiveOpenCount: '{count} open',
-      archiveOverdueCount: '{count} overdue',
       archiveExpand: 'Show items',
       archiveCollapse: 'Hide items',
       dataFolder: 'Data folder',
@@ -355,8 +353,6 @@ window.__ModuleLoader__.load({
       archiveNothingHint: '把项目行拖到左侧导航的归档区域，项目会移到这里。',
       archiveEmpty: '这个项目没有条目',
       archiveEmptyHint: '它在归档时就是空的。',
-      archiveOpenCount: '未完成 {count}',
-      archiveOverdueCount: '逾期 {count}',
       archiveExpand: '展开条目',
       archiveCollapse: '收起条目',
       dataFolder: '数据目录',
@@ -1142,13 +1138,12 @@ window.__ModuleLoader__.load({
 
     /* --- archive -------------------------------------------------------------- */
     .tp-nav-archive{margin-top:2px}
-    .tp-archived-head{padding-top:12px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
-    .tp-archived-counts{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--dsw-alias-label-secondary)}
-    .tp-archived-overdue{color:var(--dsw-alias-state-error-primary)}
+    .tp-archived-head{padding-top:12px;grid-template-columns:minmax(0,1fr) auto}
     /* The archived project's name is a toggle: the caret turns from right to down
        when the item list opens, and the name sits in a button so the whole label
        is the hit area. The item count is the hint that there is something inside. */
-    .tp-archived-center{justify-content:center}
+    .tp-archived-title-cell{display:flex;align-items:center;min-width:0;justify-content:flex-start}
+    .tp-archived-action{display:flex;align-items:center;justify-content:flex-end;flex:none}
     .tp-archived-toggle{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0;padding:2px 6px;margin:0;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
     .tp-archived-toggle:hover{background:var(--dsw-alias-bg-layer-2)}
     .tp-archived-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -2849,20 +2844,6 @@ window.__ModuleLoader__.load({
      */
 
     /**
-     * How many of a project's items are still open, and how many are overdue. Both
-     * numbers are shown per row so an archived project is not a black box: a project
-     * parked with three late items is not really "done".
-     */
-    function archiveCounts(project) {
-      const open = project.items.filter((item) => !isEntry(item) && !item.done);
-      const overdue = open.filter((item) => {
-        const state = dueState(item.due);
-        return state === 'overdue';
-      });
-      return { open: open.length, overdue: overdue.length };
-    }
-
-    /**
      * One archived project: name, counts, and a collapsible list of its items.
      *
      * The items start hidden: an archived project is parked, and its rows are
@@ -2881,21 +2862,15 @@ window.__ModuleLoader__.load({
      */
     function archivedRow(project, api) {
       const { t } = api;
-      const counts = archiveCounts(project);
       const hasItems = project.items.length > 0;
       const open = hasItems && api.expandedArchive[project.id] === true;
       const toggle = () => { if (hasItems) api.toggleArchive(project.id); };
+      // The title and the caret sit together at the far left; only the unarchive
+      // button lives on the right. No open/overdue counts: the archive is a shelf,
+      // not a workload, and a count there just competes with the project name.
       return h('section', { key: project.id, className: 'tp-group tp-archived' + (open ? ' is-open' : '') },
-        // Three columns so the unarchive button lands at the far right edge: counts
-        // on the left, the project name centred, the button in the right column.
         h('div', { className: 'tp-group-head tp-archived-head' },
-          h('div', { className: 'tp-group-side tp-group-side-left' },
-            h('span', { className: 'tp-archived-counts' },
-              t('archiveOpenCount').replace('{count}', String(counts.open)),
-              counts.overdue
-                ? h('span', { className: 'tp-archived-overdue' }, t('archiveOverdueCount').replace('{count}', String(counts.overdue)))
-                : null)),
-          h('div', { className: 'tp-group-center tp-archived-center' },
+          h('div', { className: 'tp-archived-title-cell' },
             hasItems
               ? h('button', {
                   type: 'button',
@@ -2907,7 +2882,7 @@ window.__ModuleLoader__.load({
                   h('h2', { className: 'tp-group-title' }, project.name),
                   h('span', { className: 'tp-archived-itemcount' }, String(project.items.length)))
               : h('h2', { className: 'tp-group-title' }, project.name)),
-          h('div', { className: 'tp-group-side tp-group-side-right' },
+          h('div', { className: 'tp-archived-action' },
             h('button', {
               type: 'button',
               className: 'tp-btn tp-btn-sm',
